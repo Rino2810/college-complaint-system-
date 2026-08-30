@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusCare — College Complaint Management System</title>
+  <meta name="description" content="Centralized campus grievance reporting, triage, staff assignment, and lifecycle resolution tracking platform.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="theme-dark">
+  <div id="app" class="app-container">
+
+    <!-- Top Navigation Bar -->
+    <header class="top-nav">
+      <div class="nav-brand">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">CampusCare</span>
+          <span class="brand-subtitle">Complaint Resolution System</span>
+        </div>
+      </div>
+
+      <!-- Quick Demo Switcher Strip -->
+      <div class="demo-switcher-wrap">
+        <span class="demo-label">⚡ Fast Demo Login:</span>
+        <div class="demo-buttons">
+          <button class="btn-demo" id="btn-demo-student" onclick="switchDemoUser('student')" title="Login as Student (Alex Rivera)">
+            <span class="demo-role-dot student"></span> Student
+          </button>
+          <button class="btn-demo" id="btn-demo-staff" onclick="switchDemoUser('staff_it')" title="Login as IT Staff (Dr. Marcus Vance)">
+            <span class="demo-role-dot staff"></span> IT Staff
+          </button>
+          <button class="btn-demo" id="btn-demo-infra" onclick="switchDemoUser('staff_infra')" title="Login as Infra Staff (Eng. Sarah Jenkins)">
+            <span class="demo-role-dot staff"></span> Infra Staff
+          </button>
+          <button class="btn-demo" id="btn-demo-admin" onclick="switchDemoUser('admin')" title="Login as Administrator">
+            <span class="demo-role-dot admin"></span> Admin
+          </button>
+        </div>
+      </div>
+
+      <!-- User Nav Actions -->
+      <div class="nav-user-section" id="nav-user-section">
+        <!-- Injected via JavaScript based on Auth state -->
+      </div>
+    </header>
+
+    <!-- Main Workspace Area -->
+    <main class="main-content" id="main-content">
+
+      <!-- Hero / Guest View (Shown when logged out) -->
+      <section id="guest-hero-view" class="view-section guest-hero hidden">
+        <div class="hero-card">
+          <div class="hero-badge">Campus Grievance Redressal Portal</div>
+          <h1 class="hero-title">Transparent, Role-Based <br><span class="gradient-text">Campus Issue Management</span></h1>
+          <p class="hero-desc">Report maintenance, IT connectivity, classroom facilities, or security issues directly to the college administration and track resolution in real-time.</p>
+          
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" onclick="openAuthModal('login')">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+              Sign In to Portal
+            </button>
+            <button class="btn btn-secondary btn-lg" onclick="openAuthModal('register')">
+              Register Student Account
+            </button>
+          </div>
+
+          <!-- Feature Cards Grid -->
+          <div class="feature-grid">
+            <div class="feature-item">
+              <div class="feature-icon bg-indigo">📝</div>
+              <h3>Instant Submission</h3>
+              <p>Submit complaints with campus location details, priority flags, and photo evidence.</p>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon bg-emerald">🔄</div>
+              <h3>Lifecycle Tracking</h3>
+              <p>Follow transparent 6-stage lifecycle tracking from review to verified closure.</p>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon bg-amber">⚡</div>
+              <h3>Direct Staff Routing</h3>
+              <p>Tickets are assigned directly to specialized college departments and verified staff.</p>
+            </div>
+            <div class="feature-item">
+              <div class="feature-icon bg-rose">💬</div>
+              <h3>Resolution Threads</h3>
+              <p>Communicate directly with maintenance engineers and view fix verification evidence.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Authenticated Dashboard View -->
+      <section id="dashboard-view" class="view-section">
+        
+        <!-- Dashboard Header & Top Stats -->
+        <div class="dashboard-header">
+          <div class="header-left">
+            <div class="user-greeting">
+              <h2 id="greeting-text">Welcome back</h2>
+              <span id="role-pill" class="role-pill">Role</span>
+            </div>
+            <p id="portal-subtitle" class="text-muted">Campus complaints overview and active tracking.</p>
+          </div>
+          
+          <div class="header-right-actions">
+            <button id="btn-create-complaint" class="btn btn-primary" onclick="openCreateComplaintModal()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              File New Complaint
+            </button>
+          </div>
+        </div>
+
+        <!-- Metrics Overview Section (Admin / Staff / Student summary) -->
+        <div class="stats-grid" id="stats-grid">
+          <!-- Total Complaints Card -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">Total Complaints</span>
+              <span class="stat-icon-wrap icon-blue">📋</span>
+            </div>
+            <div class="stat-value" id="stat-total">0</div>
+            <div class="stat-footer text-muted">All logged campus tickets</div>
+          </div>
+
+          <!-- Pending & Review Card -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">In Triage / Review</span>
+              <span class="stat-icon-wrap icon-amber">⏳</span>
+            </div>
+            <div class="stat-value text-amber" id="stat-pending">0</div>
+            <div class="stat-footer text-muted">Submitted & Under Review</div>
+          </div>
+
+          <!-- In Progress Card -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">In Progress</span>
+              <span class="stat-icon-wrap icon-indigo">🔧</span>
+            </div>
+            <div class="stat-value text-indigo" id="stat-in-progress">0</div>
+            <div class="stat-footer text-muted">Active staff resolution work</div>
+          </div>
+
+          <!-- Resolved / Closed Card -->
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-title">Resolved & Closed</span>
+              <span class="stat-icon-wrap icon-emerald">✅</span>
+            </div>
+            <div class="stat-value text-emerald" id="stat-resolved">0</div>
+            <div class="stat-footer text-muted">Successfully fixed issues</div>
+          </div>
+        </div>
+
+        <!-- Admin Analytics & Department Distribution Panel -->
+        <div id="admin-analytics-panel" class="analytics-row hidden">
+          <div class="analytics-card category-breakdown-card">
+            <div class="card-header">
+              <h3 class="card-title">Distribution by Category</h3>
+              <span class="badge badge-subtle">Real-time</span>
+            </div>
+            <div id="category-bars-container" class="category-bars-container">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <div class="analytics-card recent-activity-card">
+            <div class="card-header">
+              <h3 class="card-title">Live Audit & Activity Stream</h3>
+              <span class="badge badge-subtle">Latest updates</span>
+            </div>
+            <div id="activity-stream-container" class="activity-stream">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Complaints Table & Filter Section -->
+        <div class="complaints-section">
+          <div class="section-toolbar">
+            
+            <!-- Filter Tabs -->
+            <div class="filter-tabs" id="filter-tabs">
+              <button class="tab-btn active" data-filter="all" onclick="setTabFilter('all')">All Tickets</button>
+              <button class="tab-btn" data-filter="active" onclick="setTabFilter('active')">Active / In Progress</button>
+              <button class="tab-btn" data-filter="pending" onclick="setTabFilter('pending')">Pending Triage</button>
+              <button class="tab-btn" data-filter="resolved" onclick="setTabFilter('resolved')">Resolved & Closed</button>
+            </div>
+
+            <!-- Search and Dropdown Filters -->
+            <div class="filters-wrap">
+              <div class="search-input-wrap">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="filter-search" placeholder="Search title, location, student..." oninput="handleSearchInput()">
+              </div>
+
+              <select id="filter-category" class="select-filter" onchange="applyFilters()">
+                <option value="">All Categories</option>
+                <!-- Injected via JS -->
+              </select>
+
+              <select id="filter-priority" class="select-filter" onchange="applyFilters()">
+                <option value="">All Priorities</option>
+                <option value="Urgent">Urgent</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+
+              <select id="filter-status" class="select-filter" onchange="applyFilters()">
+                <option value="">All Statuses</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Under Review">Under Review</option>
+                <option value="Assigned">Assigned</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Closed">Closed</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Complaints Grid / Table List -->
+          <div class="complaints-list-wrapper">
+            <div id="complaints-loading" class="loading-state hidden">
+              <div class="spinner"></div>
+              <span>Fetching campus complaints...</span>
+            </div>
+
+            <div id="complaints-empty" class="empty-state hidden">
+              <div class="empty-icon">📭</div>
+              <h3>No complaints found</h3>
+              <p class="text-muted">No complaints match your current filter criteria or have been filed yet.</p>
+              <button class="btn btn-secondary btn-sm" onclick="clearFilters()">Reset All Filters</button>
+            </div>
+
+            <div id="complaints-list" class="complaints-cards-grid">
+              <!-- Rendered via JavaScript -->
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Complaint Detail Modal / Drawer -->
+    <div id="detail-modal" class="modal-overlay hidden" onclick="handleModalOverlayClick(event, 'detail-modal')">
+      <div class="modal-card modal-lg">
+        <div class="modal-header">
+          <div class="detail-header-info">
+            <span id="detail-ticket-id" class="ticket-id-tag">#CMP-000</span>
+            <span id="detail-priority-badge" class="badge">Priority</span>
+            <span id="detail-category-badge" class="badge badge-category">Category</span>
+          </div>
+          <button class="btn-icon" onclick="closeModal('detail-modal')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <div class="modal-body detail-modal-body">
+          
+          <!-- Lifecycle Status Stepper Bar -->
+          <div class="lifecycle-tracker">
+            <div class="stepper-track">
+              <div class="step-item" id="step-Submitted">
+                <div class="step-dot">1</div>
+                <div class="step-label">Submitted</div>
+              </div>
+              <div class="step-line" id="line-1"></div>
+              <div class="step-item" id="step-Under-Review">
+                <div class="step-dot">2</div>
+                <div class="step-label">Under Review</div>
+              </div>
+              <div class="step-line" id="line-2"></div>
+              <div class="step-item" id="step-Assigned">
+                <div class="step-dot">3</div>
+                <div class="step-label">Assigned</div>
+              </div>
+              <div class="step-line" id="line-3"></div>
+              <div class="step-item" id="step-In-Progress">
+                <div class="step-dot">4</div>
+                <div class="step-label">In Progress</div>
+              </div>
+              <div class="step-line" id="line-4"></div>
+              <div class="step-item" id="step-Resolved">
+                <div class="step-dot">5</div>
+                <div class="step-label">Resolved</div>
+              </div>
+              <div class="step-line" id="line-5"></div>
+              <div class="step-item" id="step-Closed">
+                <div class="step-dot">6</div>
+                <div class="step-label">Closed</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Detail Layout (2 Columns) -->
+          <div class="detail-columns">
+            
+            <!-- Left Info Column -->
+            <div class="detail-main-col">
+              <h2 id="detail-title" class="detail-main-title">Complaint Title</h2>
+
+              <div class="detail-meta-strip">
+                <div class="meta-item">
+                  <span class="meta-label">Location:</span>
+                  <span id="detail-location" class="meta-val font-semibold">Location</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">Filed By:</span>
+                  <span id="detail-student" class="meta-val">Student Name</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">Assigned Staff:</span>
+                  <span id="detail-assigned" class="meta-val font-semibold">Unassigned</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-label">Logged On:</span>
+                  <span id="detail-date" class="meta-val">Date</span>
+                </div>
+              </div>
+
+              <!-- Complaint Description -->
+              <div class="detail-section-block">
+                <h4 class="block-heading">Description & Problem Statement</h4>
+                <div id="detail-description" class="description-content">Description text</div>
+              </div>
+
+              <!-- Image Attachment (if available) -->
+              <div id="detail-image-box" class="detail-section-block hidden">
+                <h4 class="block-heading">Attached Photo Evidence</h4>
+                <div class="image-preview-container">
+                  <img id="detail-image" src="" alt="Complaint Photo" class="complaint-attachment-img" onclick="openLightbox(this.src)">
+                </div>
+              </div>
+
+              <!-- Resolution Notes Box (if resolved/closed) -->
+              <div id="detail-resolution-box" class="detail-section-block resolution-banner hidden">
+                <div class="resolution-header">
+                  <span class="resolution-icon">🛠️</span>
+                  <h4 class="block-heading">Staff Resolution Report</h4>
+                </div>
+                <p id="detail-resolution-text" class="resolution-text"></p>
+              </div>
+
+              <!-- Comments & Audit Thread -->
+              <div class="detail-section-block comments-section">
+                <h4 class="block-heading">Activity & Discussion Log (<span id="comment-counter">0</span>)</h4>
+                
+                <div id="comments-thread" class="comments-thread">
+                  <!-- Injected via JS -->
+                </div>
+
+                <!-- Add Comment Input Box -->
+                <form id="add-comment-form" class="comment-input-wrap" onsubmit="handleAddComment(event)">
+                  <input type="text" id="new-comment-text" placeholder="Add a remark, update, or question..." required>
+                  <button type="submit" class="btn btn-primary btn-sm">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                    Post
+                  </button>
+                </form>
+              </div>
+
+            </div>
+
+            <!-- Right Action Sidebar Column -->
+            <div class="detail-action-col">
+              
+              <!-- Role Actions Box -->
+              <div class="action-card" id="role-action-panel">
+                <h4 class="card-subtitle">Ticket Workflow Actions</h4>
+                <div id="action-controls-container" class="action-controls">
+                  <!-- Injected dynamically based on user role and current status -->
+                </div>
+              </div>
+
+              <!-- Status Matrix Summary Box -->
+              <div class="action-card info-card">
+                <h4 class="card-subtitle">Workflow Matrix Reference</h4>
+                <ul class="workflow-mini-list">
+                  <li><span class="dot-status submitted"></span> <b>Submitted:</b> Triage & prioritization</li>
+                  <li><span class="dot-status review"></span> <b>Under Review:</b> Admin verification</li>
+                  <li><span class="dot-status assigned"></span> <b>Assigned:</b> Department staff alerted</li>
+                  <li><span class="dot-status progress"></span> <b>In Progress:</b> Active repairs</li>
+                  <li><span class="dot-status resolved"></span> <b>Resolved:</b> Fix posted with notes</li>
+                  <li><span class="dot-status closed"></span> <b>Closed:</b> Student validation</li>
+                </ul>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Create Complaint Modal -->
+    <div id="create-modal" class="modal-overlay hidden" onclick="handleModalOverlayClick(event, 'create-modal')">
+      <div class="modal-card modal-md">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h3 class="modal-title">File New Campus Complaint</h3>
+            <p class="modal-subtitle text-muted">Provide specific details and location to help staff resolve the issue quickly.</p>
+          </div>
+          <button class="btn-icon" onclick="closeModal('create-modal')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <form id="create-complaint-form" onsubmit="handleCreateComplaint(event)" class="modal-form">
+          <div class="form-group">
+            <label for="comp-title">Issue Title <span class="req">*</span></label>
+            <input type="text" id="comp-title" placeholder="e.g. Wi-Fi Router Down in Science Block 3rd Floor" required minlength="5" maxlength="150">
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="comp-category">Category <span class="req">*</span></label>
+              <select id="comp-category" required>
+                <option value="">Select Category...</option>
+                <!-- Populated via JS -->
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="comp-priority">Priority Level <span class="req">*</span></label>
+              <select id="comp-priority" required>
+                <option value="Low">Low (Minor / General)</option>
+                <option value="Medium" selected>Medium (Standard)</option>
+                <option value="High">High (Impacting classes/hostel)</option>
+                <option value="Urgent">Urgent (Safety / Critical)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="comp-location">Campus Location / Room <span class="req">*</span></label>
+            <input type="text" id="comp-location" placeholder="e.g. Hostel Block B - Room 204 or Central Library East Wing" required minlength="2">
+          </div>
+
+          <div class="form-group">
+            <label for="comp-description">Detailed Description <span class="req">*</span></label>
+            <textarea id="comp-description" rows="4" placeholder="Describe what is wrong, when it started, and any symptoms or specific instructions for technicians..." required minlength="10"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Attach Photo / Screenshot (Optional)</label>
+            <div class="file-dropzone" id="file-dropzone" onclick="document.getElementById('comp-file-input').click()">
+              <input type="file" id="comp-file-input" accept="image/*" class="hidden" onchange="handleFileSelected(event)">
+              <div id="dropzone-prompt">
+                <div class="dropzone-icon">📷</div>
+                <p>Click or drag photo here to upload</p>
+                <span class="text-xs text-muted">Supports PNG, JPG, WEBP (Max 5MB)</span>
+              </div>
+              <div id="dropzone-preview" class="hidden">
+                <img id="preview-image-elem" src="" alt="Preview">
+                <button type="button" class="btn-remove-file" onclick="removeSelectedFile(event)">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('create-modal')">Cancel</button>
+            <button type="submit" id="btn-submit-complaint" class="btn btn-primary">
+              Submit Complaint
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Auth Modal (Login / Register) -->
+    <div id="auth-modal" class="modal-overlay hidden" onclick="handleModalOverlayClick(event, 'auth-modal')">
+      <div class="modal-card modal-sm">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h3 class="modal-title" id="auth-modal-title">Sign In</h3>
+            <p class="modal-subtitle text-muted" id="auth-modal-subtitle">Access your campus complaint portal</p>
+          </div>
+          <button class="btn-icon" onclick="closeModal('auth-modal')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <div class="auth-tabs">
+          <button class="auth-tab-btn active" id="auth-tab-login" onclick="switchAuthTab('login')">Sign In</button>
+          <button class="auth-tab-btn" id="auth-tab-register" onclick="switchAuthTab('register')">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" onsubmit="handleLoginSubmit(event)" class="modal-form">
+          <div class="form-group">
+            <label for="login-email">Campus Email</label>
+            <input type="email" id="login-email" placeholder="alex.student@campus.edu" required>
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" placeholder="••••••••" required>
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+          </div>
+          <div class="auth-helper-links">
+            <span>Demo: <code>password123</code></span>
+          </div>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="modal-form hidden">
+          <div class="form-group">
+            <label for="reg-name">Full Name</label>
+            <input type="text" id="reg-name" placeholder="John Doe" required minlength="2">
+          </div>
+          <div class="form-group">
+            <label for="reg-email">Campus Email</label>
+            <input type="email" id="reg-email" placeholder="john.doe@campus.edu" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-role">Role</label>
+            <select id="reg-role" onchange="handleRoleChange(this.value)">
+              <option value="student">Student</option>
+              <option value="staff">Staff Member</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+          <div class="form-group hidden" id="reg-dept-group">
+            <label for="reg-dept">Department</label>
+            <input type="text" id="reg-dept" placeholder="e.g. IT & Network Services, Hostel Maintenance">
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Password</label>
+            <input type="password" id="reg-password" placeholder="At least 6 characters" required minlength="6">
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+
+    <!-- Resolve Modal (For Staff to post resolution notes) -->
+    <div id="resolve-modal" class="modal-overlay hidden" onclick="handleModalOverlayClick(event, 'resolve-modal')">
+      <div class="modal-card modal-sm">
+        <div class="modal-header">
+          <h3 class="modal-title">Complete & Resolve Complaint</h3>
+          <button class="btn-icon" onclick="closeModal('resolve-modal')">✕</button>
+        </div>
+        <form id="resolve-form" onsubmit="handleSubmitResolution(event)" class="modal-form">
+          <div class="form-group">
+            <label for="resolve-notes">Resolution Summary / Action Taken <span class="req">*</span></label>
+            <textarea id="resolve-notes" rows="4" placeholder="Detail the fix applied, parts replaced, or service performed..." required minlength="10"></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal('resolve-modal')">Cancel</button>
+            <button type="submit" class="btn btn-primary">Submit & Mark Resolved</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
